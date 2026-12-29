@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { dimensions, videoRate, timecode } from '../engine/video-options.js'
+import { videoMetadata } from '../engine/video-encoder.js'
 import { Pages } from '../engine/pages.js'
 import { readFileSync } from 'node:fs'
 
@@ -40,7 +41,7 @@ test('late video and archive header patches leave previously emitted blocks inta
   assert.deepEqual(await result.bytes(), data.subarray(0, size + 18))
 })
 
-test('the Star invitation directly precedes the privacy note and goes to the public source', () => {
+test('the Star invitation directly precedes the privacy note and goes to the project', () => {
   for (const path of ['index.html', 'Web-Zip.html']) {
     const html = readFileSync(new URL('../' + path, import.meta.url), 'utf8')
     const match = html.match(/<a class="star-link" href="([^"]+)"[^>]+>([\s\S]*?)<\/a>\s*<\/div>\s*<p class="privacy">/)
@@ -49,4 +50,16 @@ test('the Star invitation directly precedes the privacy note and goes to the pub
     assert.equal(match[2].replace(/<[^>]*>/g, '').trim(), '如果 Web Zip 帮到了你，欢迎在 GitHub 点一颗 Star。')
     assert.ok(match[2].includes('<svg'))
   }
+})
+
+test('normalize WebKit unspecified color fields without changing valid values or original bytes', () => {
+  const description = new Uint8Array([1, 2, 3]).buffer
+  const colorSpace = Object.freeze({ primaries: 'unspecified', transfer: 'unspecified', matrix: 'bt709', fullRange: false })
+  const meta = Object.freeze({ decoderConfig: Object.freeze({ codec: 'avc1.42401f', description, colorSpace }) })
+  const fixed = videoMetadata(meta)
+  assert.deepEqual(fixed.decoderConfig.colorSpace, { primaries: null, transfer: null, matrix: 'bt709', fullRange: false })
+  assert.equal(fixed.decoderConfig.description, description)
+  assert.equal(meta.decoderConfig.colorSpace.primaries, 'unspecified')
+  assert.equal(videoMetadata(fixed), fixed)
+  assert.equal(videoMetadata(undefined), undefined)
 })

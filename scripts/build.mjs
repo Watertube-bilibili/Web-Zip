@@ -18,6 +18,7 @@ const data = (id, bytes) =>
 const script = source => '<script>' + source + '</script>'
 const video = (await build({
   entryPoints: ['engine/transcode.js'], bundle: true, format: 'esm', platform: 'browser',
+  inject: ['engine/video-encoder.js'],
   target: 'es2022', minify: true, charset: 'utf8', write: false, legalComments: 'none',
 })).outputFiles[0].text
 const library = packed(video)

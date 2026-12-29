@@ -4,13 +4,55 @@ import { videoEngine } from '../portable.js'
 import { codecName, dimensions, timecode, videoRate } from '../engine/video-options.js'
 import { $ } from './panels.js'
 
-const preview = (id, blob) => {
+const previews = new WeakMap()
+function preview(id, blob) {
   const player = $(id)
-  player.pause()
-  if (player.src) URL.revokeObjectURL(player.src)
-  player.removeAttribute('src')
-  if (blob) player.src = URL.createObjectURL(blob)
-  player.load()
+  const hint = $(id + '-error')
+  previews.get(player)?.()
+  previews.delete(player)
+  player.hidden = false
+  hint.hidden = true
+  if (!blob) return
+
+  // Some media backends can suspend a newly visible Blob before reading its
+  // header, or fail their first seek. Reopen a local URL only, never re-encode.
+  const small = blob.size <= 32 * 1024 ** 2
+  let url, timer, attempts = 0
+  function clear() {
+    clearTimeout(timer)
+    player.onerror = player.onloadedmetadata = null
+    if (url) URL.revokeObjectURL(url)
+  }
+  function retry() {
+    clearTimeout(timer)
+    if (player.readyState || attempts >= 3) {
+      if (!player.error) return // Slow metadata can still arrive on mobile.
+      player.hidden = true
+      hint.hidden = false
+      return
+    }
+    timer = setTimeout(open, 100)
+  }
+  function open() {
+    clear()
+    attempts++
+    player.preload = small && (id === 'converted' || attempts > 1) ? 'auto' : 'metadata'
+    player.onloadedmetadata = () => clearTimeout(timer)
+    player.onerror = retry
+    url = URL.createObjectURL(blob)
+    player.src = url
+    timer = setTimeout(() => {
+      if (!player.readyState && player.paused && (small ||
+          player.networkState === HTMLMediaElement.NETWORK_IDLE)) retry()
+    }, 1800)
+  }
+  previews.set(player, () => {
+    clear()
+    player.pause()
+    player.removeAttribute('src')
+    player.load()
+  })
+  open()
 }
 
 function select(id, choices, value) {
@@ -135,11 +177,11 @@ export function videoTools({ begin, stop, failed, stage }) {
     codec.replaceChildren()
     codec.disabled = false
     rate.value = 1000
-    preview('original', file)
     choices = supported
     update()
     stop()
     stage('video-options')
+    preview('original', file)
   }
   async function loadDemo() {
     const current = begin('正在打开 Web Zip 宣传片')
@@ -183,9 +225,9 @@ export function videoTools({ begin, stop, failed, stage }) {
       $('video-saved').textContent = opt.choice.label + ' · ' + opt.size.width + ' × ' + opt.size.height +
         ' · 用时 ' + ((performance.now() - started) / 1000).toFixed(1) + ' 秒' +
         (change <= 0 ? '。可返回降低码率或分辨率。' : '')
-      preview('converted', output)
       stop()
       stage('video-result')
+      preview('converted', output)
     } catch (error) { if (!signal.aborted) failed(error) }
   }
   $('video-save').onclick = () => { if (output) download(output, output.name) }

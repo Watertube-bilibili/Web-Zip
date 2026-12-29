@@ -83,6 +83,7 @@
           <div class="video-layout">
             <div class="video-source">
               <video id="original" controls playsinline preload="metadata" aria-label="原视频预览"></video>
+              <p id="original-error" class="hint" role="status" hidden>当前浏览器无法预览原视频。</p>
               <p id="video-description"></p>
             </div>
             <div class="video-fields">
@@ -105,6 +106,7 @@
         <div id="video-result" class="stage centered" hidden>
           <h2>视频压缩完成</h2>
           <video id="converted" controls playsinline preload="metadata" aria-label="压缩后的视频预览"></video>
+          <p id="converted-error" class="hint" role="status" hidden>当前浏览器无法预览，请下载后用本机播放器查看。</p>
           <strong id="video-change"></strong>
           <p id="video-saved"></p>
           <div class="actions">

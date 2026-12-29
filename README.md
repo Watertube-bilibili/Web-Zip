@@ -98,10 +98,10 @@ npm run verify
 python3 -m pip install playwright
 python3 -m playwright install chromium firefox webkit
 python3 tests/browser.py --browser chromium firefox webkit --full
-python3 tests/video.py
+python3 tests/video.py --browser chromium firefox webkit
 ```
 
-视频集成测试另外需要测试机上的 ffmpeg 和 ffprobe，用于独立解码输出文件。更多复测方式见[测试报告](docs/benchmarks.md)。
+整套视频测试需要浏览器支持 H.264、AAC 解码和 VP9、Opus 编码。可通过 `--browser` 只选择一个引擎。测试机还需安装 ffmpeg 和 ffprobe，独立解码输出文件。更多复测方式见[测试报告](docs/benchmarks.md)。
 
 ## 开源许可
 

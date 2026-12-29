@@ -1,8 +1,9 @@
 """Verify the real promotion clip through the website and a disconnected copy.
 
-Run with Playwright Chromium, ffprobe and ffmpeg installed. The local HTTP server
+Run with a Playwright browser supporting H.264, VP9 and Opus, ffprobe and ffmpeg installed. The local HTTP server
 binds to loopback, uses an ephemeral port and is shut down at the end.
 """
+from argparse import ArgumentParser
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -36,11 +37,11 @@ def serve():
 
 
 def loaded(page, selector):
-    assert page.locator(selector).evaluate("""v => new Promise(resolve => {
-      if (v.readyState || v.error) return resolve(!v.error)
-      v.onloadedmetadata = () => resolve(true)
-      v.onerror = () => resolve(false)
-    })""")
+    page.wait_for_function("""selector => {
+      const player = document.querySelector(selector)
+      return player.hidden || (player.readyState && player.videoWidth > 0)
+    }""", arg=selector, timeout=15000)
+    assert page.is_visible(selector), selector
 
 
 def probe(path, video, sound, width, height, fps):
@@ -60,7 +61,8 @@ def exercise(browser, url, folder, portable):
     demo = ROOT / 'media/web-zip.mp4'
     with browser.new_context(accept_downloads=True, service_workers='block') as context:
         if portable:
-            context.set_offline(True)
+            if browser.browser_type.name != 'webkit':
+                context.set_offline(True)
             context.route(re.compile('^https?://'), lambda route: route.abort())
         requests, errors = [], []
         context.on('request', lambda r: requests.append(r.url) if r.url.startswith('http') else None)
@@ -125,9 +127,15 @@ def exercise(browser, url, folder, portable):
 
 
 if __name__ == '__main__':
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', nargs='+', default=['chromium'], choices=['chromium', 'firefox', 'webkit'])
+    args = parser.parse_args()
     with TemporaryDirectory() as location, TemporaryDirectory() as work, serve() as hosted:
         offline = Path(location) / 'Web Zip.html'
         shutil.copyfile(ROOT / 'Web-Zip.html', offline)
-        with sync_playwright() as pw, pw.chromium.launch() as browser:
-            exercise(browser, hosted, Path(work), False)
-            exercise(browser, offline.as_uri(), Path(work), True)
+        with sync_playwright() as pw:
+            for name in args.browser:
+                with getattr(pw, name).launch() as browser:
+                    print(name, browser.version)
+                    exercise(browser, hosted, Path(work), False)
+                    exercise(browser, offline.as_uri(), Path(work), True)
