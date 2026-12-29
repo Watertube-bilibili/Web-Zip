@@ -108,7 +108,7 @@ if (size >= budget) throw new Error('Portable build is over budget (' + size + '
 if (/<(?:link|script|img)\b[^>]*(?:src|href)="(?!data:)/.test(html)) throw new Error('External asset found.')
 write('Web-Zip.html', html)
 
-const shell = ['index.html', 'theme.js', 'style.css', 'site.js', 'art/web-zip.svg', 'art/folder.svg', 'vendor/outfit.woff2']
+const shell = ['index.html', 'theme.js', 'style.css', 'site.js', 'art/web-zip.svg', 'vendor/outfit.woff2']
 const codecs = ['vendor/job.js', 'vendor/seven.wasm', 'vendor/deflate.wasm',
   'vendor/archive.wasm', 'vendor/zip.min.js', 'NOTICES.txt']
 const manifest = createHash('sha256')

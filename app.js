@@ -1,3 +1,4 @@
+import { enableTilt } from './ui/mascot.js'
 import { videoTools } from './ui/video.js'
 import { Paths, checkInput, joinVolumes, safePart, sizeOf, splitVolumes, totalSize } from './files.js'
 import { collect, download, downloadMany, droppedItems, saveFolder } from './io.js'
@@ -5,6 +6,8 @@ import { createJob } from './portable.js'
 import { $, all, icon, showInfo } from './ui/panels.js'
 import { listView } from './ui/list.js'
 import { defaultName, resetOptions, settings, taskOptions } from './ui/options.js'
+
+enableTilt($('empty'))
 
 const MiB = 1024 * 1024
 const canSaveFolder = typeof window.showDirectoryPicker === 'function' && window.isSecureContext
