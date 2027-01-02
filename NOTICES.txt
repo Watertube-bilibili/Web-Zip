@@ -17,7 +17,7 @@ https://github.com/Watertube-bilibili/Web-Zip/tree/main/engine/seven
 
 MIT License
 
-Copyright (c) 2026 watertube-bilibili
+Copyright (c) 2026-2027 watertube-bilibili
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
